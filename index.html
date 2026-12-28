@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
+<title>AI Trading Assistant</title>
+<style>
+:root{font-family:Inter,system-ui,"Noto Sans Tamil",sans-serif;color:#e8eef8;background:#0b1220}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1220,#111d31);min-height:100vh}
+header{padding:22px max(18px,calc((100% - 1080px)/2));border-bottom:1px solid #26354b;background:#101827}
+h1{font-size:22px;margin:0 0 5px}.sub{color:#9aabc2;font-size:13px}
+main{max-width:1080px;margin:auto;padding:18px}.notice{background:#382b16;border:1px solid #765622;color:#ffe0a0;padding:12px;border-radius:12px;font-size:13px;margin-bottom:16px}
+.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,select,input{background:#1b2a40;color:#eaf1fc;border:1px solid #344963;border-radius:9px;padding:10px 13px;font:inherit}
+button{cursor:pointer}button.active{background:#176a59;border-color:#2caa8d}.primary{background:#176a59;border:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:#142136;border:1px solid #2a3a52;border-radius:14px;padding:15px}
+.card h3{font-size:14px;color:#9eb0c8;margin:0 0 10px}.big{font-size:24px;font-weight:750}.muted{color:#91a3bc;font-size:12px}
+.signal{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #26364c}
+.pill{font-size:11px;padding:5px 8px;border-radius:20px;background:#243a51;color:#b9d4f3}.demo{color:#ffd27b}
+label{display:block;color:#aabbd0;font-size:12px;margin:8px 0 5px}
+input,select{width:100%;max-width:240px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+footer{color:#8294ad;text-align:center;font-size:11px;padding:28px 12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}main{padding:13px}.big{font-size:20px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>◈ AI Trading Assistant</h1><div class="sub">Intraday + Swing • Strategy Dashboard • Prototype v1</div></header>
+<main>
+<div class="notice"><b>DEMO MODE:</b> இங்கு காட்டப்படும் பங்கு விலைகளும் சிக்னல்களும் மாதிரி தரவுகள் மட்டுமே. Live market feed இணைக்கப்படவில்லை. இதைப் பயன்படுத்தி உண்மையான ஆர்டர் போட வேண்டாம்.</div>
+<div class="tabs">
+<button class="active" data-mode="intraday">Intraday</button><button data-mode="swing">Swing / Delivery</button>
+</div>
+<div class="grid">
+<div class="card"><h3>Market Mode</h3><div class="big" id="modeText">Intraday</div><div class="muted">Selected analysis</div></div>
+<div class="card"><h3>Strategies Enabled</h3><div class="big" id="enabledCount">7 / 7</div><div class="muted">Strategy filters</div></div>
+<div class="card"><h3>Risk Per Trade</h3><div class="big">₹200</div><div class="muted">Example risk cap only</div></div>
+</div>
+<section class="card" style="margin-top:13px">
+<h3>Strategy Engine</h3>
+<div class="two" id="strategies"></div>
+</section>
+<section class="card" style="margin-top:13px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<div><h3 style="margin-bottom:4px">AI Signal Scanner</h3><div class="muted">Illustrative output — not live advice</div></div>
+<button class="primary" id="scan">Run Demo Scan</button>
+</div>
+<div id="signals">
+<div class="signal"><div><b>RELIANCE</b><div class="muted">Sample setup • VWAP + EMA</div></div><span class="pill demo">DEMO BUY</span></div>
+<div class="signal"><div><b>HDFCBANK</b><div class="muted">Sample setup • RSI divergence</div></div><span class="pill">WAIT</span></div>
+<div class="signal"><div><b>ICICIBANK</b><div class="muted">Sample setup • Relative strength</div></div><span class="pill demo">DEMO SELL</span></div>
+</div>
+</section>
+<section class="card" style="margin-top:13px">
+<h3>Position Risk Calculator</h3>
+<div class="two">
+<div><label>Entry price (₹)</label><input id="entry" type="number" value="500" min="0"></div>
+<div><label>Stop-loss price (₹)</label><input id="sl" type="number" value="490" min="0"></div>
+<div><label>Maximum risk (₹)</label><input id="risk" type="number" value="200" min="1"></div>
+</div>
+<div class="actions"><button class="primary" id="calc">Calculate Quantity</button></div>
+<div id="calcResult" class="muted">Enter values and calculate position size.</div>
+</section>
+<footer>Prototype only • Live data, backtesting, broker integration and security review are pending.</footer>
+</main>
+<script>
+const names=["VWAP + CPR","EMA 9 / EMA 21","RSI Momentum","Opening Range Breakout","False Breakout / Trap","Previous Day High-Low Sweep","Relative Strength vs NIFTY"];
+const state={mode:"intraday",enabled:new Set(names)};
+const box=document.getElementById("strategies");
+names.forEach((n,i)=>{let l=document.createElement("label");l.style.display="flex";l.style.alignItems="center";l.style.gap="9px";l.innerHTML=`<input type="checkbox" checked style="width:auto" data-i="${i}"> ${n}`;box.appendChild(l)});
+box.addEventListener("change",e=>{if(e.target.matches("input")){let n=names[+e.target.dataset.i];e.target.checked?state.enabled.add(n):state.enabled.delete(n);document.getElementById("enabledCount").textContent=state.enabled.size+" / 7"}});
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));document.getElementById("modeText").textContent=state.mode==="intraday"?"Intraday":"Swing / Delivery"});
+document.getElementById("scan").onclick=()=>{document.getElementById("signals").innerHTML='<div class="signal"><div><b>DEMO SCAN COMPLETED</b><div class="muted">Enabled filters: '+state.enabled.size+' • Mode: '+state.mode+'</div></div><span class="pill demo">SAMPLE</span></div><div class="muted" style="padding-top:10px">Live exchange data is not connected. No real BUY/SELL signal is being generated.</div>'};
+document.getElementById("calc").onclick=()=>{let e=+entry.value,s=+sl.value,r=+risk.value,d=Math.abs(e-s);let out=document.getElementById("calcResult");if(!e||!s||!r||d<=0){out.textContent="Valid entry, stop-loss and risk values are required.";return}let q=Math.floor(r/d);out.textContent="Illustrative quantity: "+q+" shares • Approx. position value: ₹"+(q*e).toLocaleString("en-IN")+" • Estimated risk at SL: ₹"+(q*d).toLocaleString("en-IN")};
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script></body></html>
